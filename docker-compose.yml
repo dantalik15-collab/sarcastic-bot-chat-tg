@@ -1,0 +1,29 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: sarcastic
+      POSTGRES_PASSWORD: sarcastic_secret
+      POSTGRES_DB: sarcastic_bot
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sarcastic -d sarcastic_bot"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  bot:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      # Override DATABASE_URL to point at the compose db service.
+      DATABASE_URL: postgresql://sarcastic:sarcastic_secret@db:5432/sarcastic_bot
+
+volumes:
+  pgdata:
